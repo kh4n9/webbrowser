@@ -63,7 +63,24 @@ jobs:
 
       - name: Build ứng dụng (bộ cài NSIS)
         working-directory: desktop
-        run: npx tauri build
+        shell: pwsh
+        run: |
+          $out = npx tauri build 2>&1 | Tee-Object -FilePath tauri-build.log
+          $code = $LASTEXITCODE
+          $out | ForEach-Object { Write-Host $_ }
+          if ($code -ne 0) {
+            $errs = @($out | Select-String -Pattern 'error(\[E\d+\])?:|Error:|failed to|cannot find|not found|panicked' | Select-Object -First 12)
+            foreach ($e in $errs) { Write-Host "::error title=Tauri build::$($e.Line.Trim())" }
+            if ($errs.Count -eq 0) { Write-Host "::error title=Tauri build::exit code $code" }
+            exit $code
+          }
+
+      - name: Lưu log build Tauri (khi lỗi)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tauri-build-log
+          path: desktop/tauri-build.log
 
       - name: Đóng gói bản portable (zip)
         shell: pwsh

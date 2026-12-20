@@ -82,7 +82,7 @@ if (!fs.existsSync(ROOT) || !fs.statSync(ROOT).isDirectory()) {
   console.error(`Lỗi: thư mục gốc không tồn tại hoặc không phải thư mục: ${ROOT}`);
   process.exit(1);
 }
-const realRoot = fs.realpathSync(ROOT);
+const realRoot = fs.realpathSync.native(ROOT);
 
 // Cho phép duyệt các ổ đĩa khác trên Windows (mặc định bật; tắt bằng --no-drives)
 const DRIVES_ENABLED = process.platform === 'win32' && !(args['no-drives'] === true || args['no-drives'] === 'true');
@@ -219,7 +219,7 @@ function mountOf(vp) {
   if (d) {
     const baseAbs = d.letter + ':\\';
     let baseReal = baseAbs;
-    try { baseReal = fs.realpathSync(baseAbs); } catch { /* giữ nguyên */ }
+    try { baseReal = fs.realpathSync.native(baseAbs); } catch { /* giữ nguyên */ }
     return { baseAbs, baseReal, isDrive: true, letter: d.letter };
   }
   return { baseAbs: ROOT, baseReal: realRoot, isDrive: false, letter: null };
@@ -895,7 +895,7 @@ function mountsForTrash() {
   if (DRIVES_ENABLED) {
     for (const d of listDrives()) {
       let baseReal = d.root;
-      try { baseReal = fs.realpathSync(d.root); } catch { /* giữ nguyên */ }
+      try { baseReal = fs.realpathSync.native(d.root); } catch { /* giữ nguyên */ }
       out.push({ key: d.letter, label: 'Ổ đĩa ' + d.name, baseReal, isDrive: true });
     }
   }
@@ -908,7 +908,7 @@ function trashMountByKey(key) {
   const root = key + ':\\';
   try {
     if (!fs.statSync(root).isDirectory()) return null;
-    return { key, label: 'Ổ đĩa ' + key + ':', baseReal: fs.realpathSync(root), isDrive: true };
+    return { key, label: 'Ổ đĩa ' + key + ':', baseReal: fs.realpathSync.native(root), isDrive: true };
   } catch { return null; }
 }
 
