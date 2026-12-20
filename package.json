@@ -1,0 +1,14 @@
+{
+  "name": "filebox",
+  "version": "1.1.0",
+  "description": "Web file manager cho máy chủ — truy cập qua LAN hoặc Tailscale",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/e2e.mjs"
+  },
+  "engines": {
+    "node": ">=18.15"
+  },
+  "private": true
+}

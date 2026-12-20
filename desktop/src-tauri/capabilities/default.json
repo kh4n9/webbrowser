@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Quyền mặc định cho cửa sổ chính của FileBox",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

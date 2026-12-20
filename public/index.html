@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <title>FileBox — Quản lý tệp</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20fill='%23fbbf24'%20d='M3%206a2%202%200%200%201%202-2h4l2%202h8a2%202%200%200%201%202%202v10a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+  <!-- Màn hình đăng nhập -->
+  <div id="login-screen" class="login-screen hidden">
+    <form id="login-form" class="login-card" autocomplete="off">
+      <div class="login-logo"><span class="ico" data-icon="folder-solid"></span></div>
+      <h1>FileBox</h1>
+      <p class="login-sub">Nhập mật khẩu để truy cập tệp trên máy chủ</p>
+      <div class="login-field">
+        <input id="login-pass" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+        <button type="button" id="login-toggle" class="icon-btn" title="Hiện / ẩn mật khẩu" tabindex="-1"><span class="ico" data-icon="eye"></span></button>
+      </div>
+      <div id="login-error" class="login-error hidden"></div>
+      <button type="submit" id="login-btn" class="btn btn-primary btn-block">Đăng nhập</button>
+    </form>
+  </div>
+
+  <!-- Ứng dụng -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <button id="btn-menu" class="icon-btn only-mobile" title="Mở danh mục"><span class="ico" data-icon="menu"></span></button>
+      <div class="brand">
+        <span class="brand-icon"><span class="ico" data-icon="folder-solid"></span></span>
+        <span class="brand-name">FileBox</span>
+      </div>
+      <div class="search-wrap">
+        <span class="search-icon ico" data-icon="search"></span>
+        <input id="search-input" type="search" placeholder="Tìm tệp trong thư mục hiện tại… (nhấn Enter)" autocomplete="off" spellcheck="false">
+        <button id="btn-search-clear" class="icon-btn search-clear hidden" title="Thoát tìm kiếm"><span class="ico" data-icon="x"></span></button>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-theme" class="icon-btn" title="Đổi giao diện sáng / tối"><span class="ico" data-icon="sun"></span></button>
+        <button id="btn-logout" class="icon-btn" title="Đăng xuất"><span class="ico" data-icon="logout"></span></button>
+      </div>
+    </header>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="side-section">
+        <div class="side-title">Vị trí nhanh</div>
+        <nav id="places" class="places"></nav>
+      </div>
+      <div class="side-section hidden" id="drive-section">
+        <div class="side-title">Ổ đĩa</div>
+        <nav id="drives" class="places"></nav>
+      </div>
+      <div class="side-section">
+        <nav class="places">
+          <button class="place p-trash" data-nav="/@trash" id="place-trash" title="Thùng rác — các mục đã xóa có thể khôi phục">
+            <span class="ico" data-icon="trash"></span><span>Thùng rác</span><span class="badge hidden" id="trash-badge"></span>
+          </button>
+        </nav>
+      </div>
+      <div class="side-section">
+        <div class="side-title">Tùy chọn</div>
+        <label class="switch-row">
+          <input type="checkbox" id="chk-hidden">
+          <span class="switch-ui"></span>
+          <span>Hiện tệp ẩn</span>
+        </label>
+        <button id="btn-upload-folder" class="side-btn"><span class="ico" data-icon="folder-up"></span><span>Tải cả thư mục lên</span></button>
+      </div>
+      <div class="side-spacer"></div>
+      <div class="storage-card">
+        <div class="storage-row"><span>Dung lượng ổ đĩa</span><span id="storage-text">—</span></div>
+        <div class="storage-bar"><div id="storage-fill" class="storage-fill"></div></div>
+        <div id="storage-sub" class="storage-sub"></div>
+      </div>
+    </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <main class="main">
+      <div class="toolbar">
+        <div class="nav-btns">
+          <button id="btn-back" class="icon-btn" title="Quay lại (Alt+←)"><span class="ico" data-icon="arrow-left"></span></button>
+          <button id="btn-fwd" class="icon-btn" title="Tiến tới (Alt+→)"><span class="ico" data-icon="arrow-right"></span></button>
+          <button id="btn-up" class="icon-btn" title="Lên thư mục cha (Backspace)"><span class="ico" data-icon="arrow-up"></span></button>
+          <button id="btn-refresh" class="icon-btn" title="Làm mới (F5)"><span class="ico" data-icon="refresh"></span></button>
+        </div>
+        <div id="breadcrumbs" class="breadcrumbs"></div>
+        <div class="toolbar-actions">
+          <button id="btn-upload" class="btn btn-primary" title="Tải tệp lên"><span class="ico" data-icon="upload"></span><span class="btn-label">Tải lên</span></button>
+          <button id="btn-new-folder" class="btn" title="Tạo thư mục mới"><span class="ico" data-icon="folder-plus"></span><span class="btn-label">Thư mục mới</span></button>
+          <button id="btn-new-file" class="btn" title="Tạo tệp mới"><span class="ico" data-icon="file-plus"></span><span class="btn-label">Tệp mới</span></button>
+          <button id="btn-view" class="icon-btn" title="Đổi kiểu hiển thị (danh sách / lưới)"><span class="ico" data-icon="grid"></span></button>
+        </div>
+      </div>
+
+      <div id="search-banner" class="search-banner hidden"></div>
+      <div id="selection-bar" class="selection-bar hidden"></div>
+
+      <div id="file-area" class="file-area" tabindex="-1">
+        <div id="list-header" class="list-header"></div>
+        <div id="file-list" class="file-list"></div>
+        <div id="empty-state" class="empty-state hidden"></div>
+      </div>
+
+      <footer class="statusbar">
+        <span id="status-left"></span>
+        <span id="status-right"></span>
+      </footer>
+    </main>
+  </div>
+
+  <input type="file" id="file-input" multiple hidden>
+  <input type="file" id="folder-input" webkitdirectory hidden>
+
+  <div id="ctx-menu" class="ctx-menu hidden"></div>
+  <div id="toasts" class="toasts"></div>
+
+  <!-- Xem trước tệp -->
+  <div id="preview" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="preview-box">
+      <div class="preview-head">
+        <div class="preview-title"><span id="preview-icon" class="ico"></span><span id="preview-name"></span></div>
+        <div class="preview-actions">
+          <button id="preview-edit" class="btn btn-ghost hidden" title="Sửa nội dung tệp"><span class="ico" data-icon="edit"></span><span class="btn-label">Sửa</span></button>
+          <a id="preview-open" class="btn btn-ghost" target="_blank" rel="noopener" title="Mở trong tab mới"><span class="ico" data-icon="external"></span><span class="btn-label">Mở tab mới</span></a>
+          <a id="preview-download" class="btn btn-ghost" title="Tải xuống"><span class="ico" data-icon="download"></span><span class="btn-label">Tải xuống</span></a>
+          <button id="preview-close" class="icon-btn" title="Đóng (Esc)"><span class="ico" data-icon="x"></span></button>
+        </div>
+      </div>
+      <div id="preview-body" class="preview-body"></div>
+      <div class="preview-foot">
+        <button id="preview-prev" class="btn btn-ghost" title="Tệp trước (←)"><span class="ico" data-icon="chevron-left"></span><span class="btn-label">Trước</span></button>
+        <span id="preview-meta" class="preview-meta"></span>
+        <button id="preview-next" class="btn btn-ghost" title="Tệp sau (→)"><span class="btn-label">Sau</span><span class="ico" data-icon="chevron-right"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại -->
+  <div id="dialog-root"></div>
+
+  <!-- Bảng tiến trình tải lên -->
+  <div id="upload-panel" class="upload-panel hidden">
+    <div class="upload-head">
+      <span id="upload-title">Đang tải lên</span>
+      <button id="upload-close" class="icon-btn" title="Đóng"><span class="ico" data-icon="x"></span></button>
+    </div>
+    <div id="upload-list" class="upload-list"></div>
+  </div>
+
+  <!-- Lớp phủ kéo thả tệp -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-box">
+      <div class="drop-icon"><span class="ico" data-icon="upload"></span></div>
+      <div id="drop-text">Thả tệp hoặc thư mục vào đây để tải lên</div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

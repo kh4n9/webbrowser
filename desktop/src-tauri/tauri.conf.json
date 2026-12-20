@@ -1,0 +1,29 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FileBox",
+  "version": "1.1.0",
+  "identifier": "com.khanghoang.filebox",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "resources": ["binaries/filebox-server.exe"],
+    "publisher": "Khang Hoàng",
+    "shortDescription": "FileBox — Web File Manager cho máy chủ",
+    "longDescription": "Quản lý tệp trên máy chủ từ trình duyệt qua mạng LAN hoặc Tailscale. Khi đóng cửa sổ, ứng dụng thu xuống khay hệ thống và tiếp tục chạy ngầm để phục vụ các thiết bị khác.",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

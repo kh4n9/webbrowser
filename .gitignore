@@ -1,0 +1,14 @@
+# Phụ thuộc & build
+node_modules/
+desktop/node_modules/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+
+# Máy chủ đóng gói (được tạo bởi scripts/build-sea.mjs hoặc trên GitHub Actions)
+desktop/src-tauri/binaries/
+
+# Đầu ra build
+dist-portable/
+*.log
+.DS_Store
+Thumbs.db
