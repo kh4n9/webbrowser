@@ -185,20 +185,27 @@ try {
   const unzipDir = path.join(TMP, 'unzipped');
   // Giải nén bằng PowerShell (Windows) hoặc unzip (Linux/macOS) để kiểm chứng độc lập
   let unzipOk = false;
+  let psDiag = '';
   if (process.platform === 'win32') {
     const ps = `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${unzipDir}' -Force`;
     const psr = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8' });
     unzipOk = psr.status === 0;
-    if (!unzipOk) console.log(psr.stderr);
+    psDiag = 'status=' + psr.status + ' out=' + String(psr.stdout || '').trim().slice(0, 200) + ' err=' + String(psr.stderr || '').trim().slice(0, 500) + ' zipBytes=' + r.data.length;
   } else {
     await fsp.mkdir(unzipDir, { recursive: true });
     unzipOk = spawnSync('unzip', ['-q', '-o', zipPath, '-d', unzipDir]).status === 0;
+    psDiag = 'unzip status=' + unzipOk + ' zipBytes=' + r.data.length;
   }
-  ok(unzipOk, 'giải nén được tệp ZIP bằng công cụ hệ thống');
+  const dirDiag = () => {
+    let listing;
+    try { listing = JSON.stringify(fs.readdirSync(unzipDir)); } catch (e) { listing = 'readdir error: ' + e.message; }
+    return { psDiag, listing, tmp: TMP };
+  };
+  ok(unzipOk, 'giải nén được tệp ZIP bằng công cụ hệ thống', dirDiag());
   const check = async (rel, expected) => {
     try { const b = await fsp.readFile(path.join(unzipDir, rel)); return expected ? b.equals(expected) : true; } catch { return false; }
   };
-  ok(await check('hello.txt', Buffer.from(await fsp.readFile(path.join(ROOT, 'hello.txt')))), 'zip: hello.txt khớp');
+  ok(await check('hello.txt', Buffer.from(await fsp.readFile(path.join(ROOT, 'hello.txt')))), 'zip: hello.txt khớp', dirDiag());
   ok(await check('docs/a.txt', Buffer.from(await fsp.readFile(path.join(ROOT, 'docs', 'a.txt')))), 'zip: docs/a.txt khớp');
   ok(await check('docs/nested/b.txt', Buffer.from('BBB content')), 'zip: docs/nested/b.txt khớp');
   ok(await check('docs/empty.bin', Buffer.alloc(0)), 'zip: docs/empty.bin (rỗng) khớp');
