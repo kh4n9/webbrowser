@@ -187,14 +187,24 @@ try {
   let unzipOk = false;
   let psDiag = '';
   if (process.platform === 'win32') {
-    const ps = `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${unzipDir}' -Force`;
-    const psr = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8' });
-    unzipOk = psr.status === 0;
-    psDiag = 'status=' + psr.status + ' out=' + String(psr.stdout || '').trim().slice(0, 200) + ' err=' + String(psr.stderr || '').trim().slice(0, 500) + ' zipBytes=' + r.data.length;
+    // Giải nén bằng công cụ hệ thống độc lập (không dùng code của FileBox):
+    // ưu tiên tar.exe (bsdtar/libarchive có sẵn trên Windows 10/11 và runner), dự phòng bằng .NET ZipFile.ExtractToDirectory
+    await fsp.mkdir(unzipDir, { recursive: true });
+    const tar = spawnSync('tar.exe', ['-xf', zipPath, '-C', unzipDir], { encoding: 'utf8' });
+    if (tar.status === 0 && fs.existsSync(path.join(unzipDir, 'hello.txt'))) {
+      unzipOk = true;
+      psDiag = 'tar.exe ok';
+    } else {
+      const ps = `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${zipPath}', '${unzipDir}', $true)`;
+      const psr = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8' });
+      unzipOk = psr.status === 0 && fs.existsSync(path.join(unzipDir, 'hello.txt'));
+      psDiag = 'tar status=' + tar.status + ' err=' + String(tar.stderr || '').slice(0, 200) + ' | ps status=' + psr.status + ' err=' + String(psr.stderr || '').slice(0, 300);
+    }
   } else {
     await fsp.mkdir(unzipDir, { recursive: true });
-    unzipOk = spawnSync('unzip', ['-q', '-o', zipPath, '-d', unzipDir]).status === 0;
-    psDiag = 'unzip status=' + unzipOk + ' zipBytes=' + r.data.length;
+    const ur = spawnSync('unzip', ['-q', '-o', zipPath, '-d', unzipDir], { encoding: 'utf8' });
+    unzipOk = ur.status === 0;
+    psDiag = 'unzip status=' + ur.status + ' err=' + String(ur.stderr || '').slice(0, 200);
   }
   const dirDiag = () => {
     let listing;
