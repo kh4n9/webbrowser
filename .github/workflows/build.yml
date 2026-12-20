@@ -19,7 +19,23 @@ jobs:
         with:
           node-version: '26'
       - name: Chạy bộ kiểm thử API
-        run: node test/e2e.mjs
+        shell: pwsh
+        run: |
+          $out = node test/e2e.mjs 2>&1 | Tee-Object -FilePath test-output.txt
+          $code = $LASTEXITCODE
+          $out | ForEach-Object { Write-Host $_ }
+          if ($code -ne 0) {
+            $fails = @($out | Select-String -Pattern 'FAIL|LỖI TEST' | Select-Object -First 10)
+            foreach ($f in $fails) { Write-Host "::error title=API test failed::$($f.Line.Trim())" }
+            if ($fails.Count -eq 0) { Write-Host "::error title=API test failed::exit code $code" }
+            exit $code
+          }
+      - name: Lưu log kiểm thử (khi lỗi)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: test-output.txt
 
   build-windows:
     name: Build FileBox.exe (Rust / Tauri)
