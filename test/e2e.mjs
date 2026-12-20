@@ -190,12 +190,15 @@ try {
     // Giải nén bằng công cụ hệ thống độc lập (không dùng code của FileBox):
     // ưu tiên tar.exe (bsdtar/libarchive có sẵn trên Windows 10/11 và runner), dự phòng bằng .NET ZipFile.ExtractToDirectory
     await fsp.mkdir(unzipDir, { recursive: true });
-    const tar = spawnSync('tar.exe', ['-xf', zipPath, '-C', unzipDir], { encoding: 'utf8' });
+    // Gọi đúng tar.exe của Windows (bsdtar hỗ trợ zip); tránh GNU tar trong PATH của Git Bash
+    const sysTar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+    const tar = spawnSync(sysTar, ['-xf', zipPath, '-C', unzipDir], { encoding: 'utf8' });
     if (tar.status === 0 && fs.existsSync(path.join(unzipDir, 'hello.txt'))) {
       unzipOk = true;
       psDiag = 'tar.exe ok';
     } else {
-      const ps = `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${zipPath}', '${unzipDir}', $true)`;
+      await fsp.rm(unzipDir, { recursive: true, force: true });
+      const ps = `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('${zipPath}', '${unzipDir}')`;
       const psr = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8' });
       unzipOk = psr.status === 0 && fs.existsSync(path.join(unzipDir, 'hello.txt'));
       psDiag = 'tar status=' + tar.status + ' err=' + String(tar.stderr || '').slice(0, 200) + ' | ps status=' + psr.status + ' err=' + String(psr.stderr || '').slice(0, 300);
