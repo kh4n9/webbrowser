@@ -63,9 +63,18 @@ jobs:
 
       - name: Cài thư viện hệ thống (Linux)
         if: runner.os == 'Linux'
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev libfuse2 build-essential curl wget file libxdo-dev libssl-dev
+          set +e
+          out=$( (sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libgtk-3-dev) 2>&1 )
+          code=$?
+          if [ $code -ne 0 ]; then
+            echo "$out" | tr -d '\r' | grep -E "^E: |Unable to locate|no installation candidate|Depends:" | head -8 | while IFS= read -r line; do echo "::error title=apt::$line"; done
+            echo "$out" | tail -20
+            exit $code
+          fi
+          # Gói tùy chọn (không bắt buộc): FUSE cho AppImage
+          sudo apt-get install -y libfuse2 >/dev/null 2>&1 || true
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -100,12 +109,30 @@ jobs:
       - name: Build ứng dụng — Linux (deb + AppImage)
         if: runner.os == 'Linux'
         working-directory: desktop
-        run: npx tauri build
+        shell: bash
+        run: |
+          set +e
+          out=$(npx tauri build 2>&1)
+          code=$?
+          if [ $code -ne 0 ]; then
+            echo "$out" | tr -d '\r' | grep -E "error(\[E[0-9]+\])?:|Error:|failed to|cannot find|not found|panicked|caused by" | head -12 | while IFS= read -r line; do echo "::error title=Tauri linux build::$line"; done
+            echo "$out" | tail -40
+            exit $code
+          fi
 
       - name: "Build ứng dụng — macOS (universal: Apple Silicon + Intel)"
         if: runner.os == 'macOS'
         working-directory: desktop
-        run: npx tauri build --target universal-apple-darwin
+        shell: bash
+        run: |
+          set +e
+          out=$(npx tauri build --target universal-apple-darwin 2>&1)
+          code=$?
+          if [ $code -ne 0 ]; then
+            echo "$out" | tr -d '\r' | grep -E "error(\[E[0-9]+\])?:|Error:|failed to|cannot find|not found|panicked|caused by" | head -12 | while IFS= read -r line; do echo "::error title=Tauri mac build::$line"; done
+            echo "$out" | tail -40
+            exit $code
+          fi
 
       - name: Lưu log build Tauri (khi lỗi)
         if: failure() && runner.os == 'Windows'

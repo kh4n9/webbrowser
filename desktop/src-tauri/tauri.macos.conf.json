@@ -2,6 +2,8 @@
   "bundle": {
     "targets": ["dmg", "app"],
     "resources": ["binaries/filebox-server"],
-    "minimumSystemVersion": "10.15"
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
   }
 }
