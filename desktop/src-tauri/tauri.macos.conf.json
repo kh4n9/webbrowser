@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "targets": ["dmg", "app"],
+    "resources": ["binaries/filebox-server"],
+    "minimumSystemVersion": "10.15"
+  }
+}

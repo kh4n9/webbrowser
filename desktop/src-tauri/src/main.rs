@@ -160,6 +160,18 @@ fn find_server(app: &AppHandle) -> Option<ServerLaunch> {
     None
 }
 
+// Linux/macOS: bảo đảm máy chủ đi kèm có quyền thực thi (phòng khi bộ cài giải nén mất quyền +x)
+#[cfg(unix)]
+fn ensure_executable(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    if let Ok(md) = fs::metadata(path) {
+        let mode = md.permissions().mode();
+        if mode & 0o111 == 0 {
+            let _ = fs::set_permissions(path, fs::Permissions::from_mode(mode | 0o755));
+        }
+    }
+}
+
 fn pick_port(start: u16) -> u16 {
     let mut p = start.max(1024);
     for _ in 0..80 {
@@ -187,7 +199,11 @@ fn start_server(app: &AppHandle) -> Result<(), String> {
     let port = pick_port(cfg.port);
 
     let mut cmd = match &launch {
-        ServerLaunch::Exe(p) => Command::new(p),
+        ServerLaunch::Exe(p) => {
+            #[cfg(unix)]
+            ensure_executable(p);
+            Command::new(p)
+        }
         ServerLaunch::NodeJs(js) => {
             let mut c = Command::new("node");
             c.arg(js);

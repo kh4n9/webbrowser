@@ -124,6 +124,28 @@ function makeIco(pngBySize) {
   return Buffer.concat([header, ...entries, ...sizes.map((s) => pngBySize[s])]);
 }
 
+// ICNS (macOS): các khối ảnh PNG theo chuẩn Apple — đủ cho Retina và mọi kích thước phổ biến
+function makeIcns(pngBySize) {
+  const map = [
+    ['icp4', 16], ['icp5', 32], ['icp6', 64], ['ic07', 128], ['ic08', 256], ['ic09', 512],
+    ['ic11', 32], ['ic12', 64], ['ic13', 256], ['ic14', 512],
+  ];
+  const chunks = [];
+  for (const [type, size] of map) {
+    const data = pngBySize[size];
+    if (!data) continue;
+    const head = Buffer.alloc(8);
+    head.write(type, 0, 4, 'ascii');
+    head.writeUInt32BE(8 + data.length, 4);
+    chunks.push(head, data);
+  }
+  const body = Buffer.concat(chunks);
+  const header = Buffer.alloc(8);
+  header.write('icns', 0, 4, 'ascii');
+  header.writeUInt32BE(8 + body.length, 4);
+  return Buffer.concat([header, body]);
+}
+
 const png = {};
 for (const s of [16, 24, 32, 48, 64, 128, 256, 512]) png[s] = encodePng(drawIcon(s), s, s);
 
@@ -132,4 +154,5 @@ fs.writeFileSync(path.join(OUT, '128x128.png'), png[128]);
 fs.writeFileSync(path.join(OUT, '128x128@2x.png'), png[256]);
 fs.writeFileSync(path.join(OUT, 'icon.png'), png[512]);
 fs.writeFileSync(path.join(OUT, 'icon.ico'), makeIco({ 16: png[16], 24: png[24], 32: png[32], 48: png[48], 64: png[64], 128: png[128], 256: png[256] }));
+fs.writeFileSync(path.join(OUT, 'icon.icns'), makeIcns(png));
 console.log('Đã tạo biểu tượng trong', path.relative(ROOT, OUT));

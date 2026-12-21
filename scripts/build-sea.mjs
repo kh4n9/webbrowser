@@ -38,5 +38,7 @@ if (res.status !== 0 || !fs.existsSync(OUT_FILE)) {
   console.error('Đóng gói máy chủ thất bại.');
   process.exit(res.status || 1);
 }
+// Trên Linux/macOS cần quyền thực thi để app desktop chạy được máy chủ đi kèm
+if (process.platform !== 'win32') fs.chmodSync(OUT_FILE, 0o755);
 const sizeMb = (fs.statSync(OUT_FILE).size / 1024 / 1024).toFixed(1);
 console.log(`Đã tạo ${path.relative(ROOT, OUT_FILE)} (${sizeMb} MB)`);
