@@ -102,7 +102,7 @@ jobs:
         working-directory: desktop
         run: npx tauri build
 
-      - name: Build ứng dụng — macOS (universal: Apple Silicon + Intel)
+      - name: "Build ứng dụng — macOS (universal: Apple Silicon + Intel)"
         if: runner.os == 'macOS'
         working-directory: desktop
         run: npx tauri build --target universal-apple-darwin
