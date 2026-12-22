@@ -9,6 +9,12 @@ on:
 permissions:
   contents: write
 
+# Khi push cùng lúc nhánh main và tag (cùng commit), chỉ giữ run của tag để tránh 2 run
+# tranh nhau runner macOS (runner arm64 có hạn, job xếp hàng lâu dễ bị huỷ)
+concurrency:
+  group: filebox-${{ github.sha }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Kiểm thử API
