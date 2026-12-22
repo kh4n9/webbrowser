@@ -4,17 +4,33 @@ Trình quản lý tệp chạy trên máy chủ, mở bằng trình duyệt từ
 Máy chủ viết bằng Node.js thuần, **không cần cài thêm thư viện nào** (`npm install` là không cần thiết).
 Kèm theo **ứng dụng desktop viết bằng Rust (Tauri)** cho **Windows, Linux và macOS**: đóng cửa sổ sẽ **thu xuống khay hệ thống và chạy ngầm**, máy chủ vẫn phục vụ LAN / Tailscale; bản cài đặt và bản portable cho cả ba hệ điều hành được build tự động bằng **GitHub Actions**.
 
-## Ứng dụng desktop (Rust / Tauri) — Windows, Linux, macOS
+## Ứng dụng desktop (Rust / Tauri) — Bảng điều khiển máy chủ
 
-- Cửa sổ ứng dụng hiển thị giao diện FileBox và **tự đăng nhập** (không cần gõ mật khẩu trong app).
-- Nhấn **X** (đóng cửa sổ): ứng dụng **không thoát** mà thu xuống **khay hệ thống (system tray)** và tiếp tục chạy ngầm — điện thoại / máy khác vẫn vào được qua LAN hoặc Tailscale như bình thường.
-- Nhấp biểu tượng FileBox ở khay hệ thống để mở lại cửa sổ. Chuột phải biểu tượng có menu:
-  - **Mở FileBox** — hiện lại cửa sổ
-  - **Mở trong trình duyệt** — mở giao diện trong trình duyệt mặc định (`http://localhost:<cổng>`)
+Ứng dụng desktop là **bảng điều khiển (manager)** để quản lý máy chủ FileBox — không phải giao diện duyệt tệp. Giao diện duyệt tệp (client web) vẫn mở bằng **trình duyệt** (trên chính máy này hoặc từ điện thoại / máy khác qua LAN, Tailscale).
+
+Cửa sổ **Bảng điều khiển** gồm:
+
+- **Trạng thái máy chủ**: đang chạy / đã dừng, địa chỉ đang phục vụ, cảnh báo nếu cổng cấu hình bị chiếm (tự dùng cổng trống kế tiếp) và lỗi (nếu có).
+- **Nút “Mở giao diện quản lý tệp”**: mở giao diện duyệt tệp trong trình duyệt mặc định của máy này và **tự đăng nhập** (nhờ token nội bộ). Nút **Dừng máy chủ / Khởi động máy chủ** để bật/tắt máy chủ bất cứ lúc nào.
+- **Truy cập từ thiết bị khác**: danh sách địa chỉ **Mạng LAN** và **Tailscale** (tự lấy từ thông tin máy chủ), nút sao chép địa chỉ và **mã QR** để quét bằng điện thoại — chọn địa chỉ nào thì QR đổi theo địa chỉ đó.
+- **Cấu hình máy chủ** (lưu vào `config.json`, áp dụng ngay — máy chủ tự khởi động lại nếu đang chạy):
+  - **Thư mục gốc** được quản lý (có nút **Chọn thư mục…** mở hộp thoại chọn thư mục của hệ điều hành)
+  - **Cổng** máy chủ (1024–65535)
+  - **Mật khẩu đăng nhập** (hiện/ẩn, nút **Tạo mới** sinh mật khẩu ngẫu nhiên; tối thiểu 4 ký tự)
+  - **Cho phép quản lý tất cả ổ đĩa (C:, D:, …)** (chỉ trên Windows; tắt = chỉ quản lý trong thư mục gốc)
+  - **Lưu và áp dụng** / **Hoàn tác**, kèm đường dẫn tệp cấu hình và nút **Mở thư mục cấu hình**
+- **Nhật ký máy chủ**: thông tin khởi động, địa chỉ truy cập, thông báo lỗi…
+
+Hành vi chạy nền:
+
+- Nhấn **X** (đóng cửa sổ): ứng dụng **không thoát** mà thu xuống **khay hệ thống (system tray)** và tiếp tục chạy ngầm — máy chủ vẫn phục vụ LAN / Tailscale bình thường.
+- Nhấp biểu tượng FileBox ở khay để mở lại bảng điều khiển. Chuột phải biểu tượng có menu:
+  - **Mở bảng điều khiển** — hiện lại cửa sổ quản lý
+  - **Mở giao diện quản lý tệp (trình duyệt)** — mở giao diện duyệt tệp (tự đăng nhập trên máy này)
   - **Mở thư mục cấu hình** — mở thư mục chứa `config.json`
   - **Thoát hẳn (dừng máy chủ)** — dừng máy chủ và thoát hẳn ứng dụng
 - Máy chủ được đóng gói kèm (Node SEA: `filebox-server.exe` trên Windows, `filebox-server` trên Linux/macOS) nên **máy người dùng không cần cài Node.js**.
-- Lần chạy đầu, ứng dụng tạo tệp cấu hình `config.json`:
+- Tệp cấu hình `config.json` (thường chỉnh ngay trong bảng điều khiển):
   - Windows: `%APPDATA%\com.khanghoang.filebox\config.json`
   - Linux: `~/.config/com.khanghoang.filebox/config.json`
   - macOS: `~/Library/Application Support/com.khanghoang.filebox/config.json`
@@ -23,11 +39,10 @@ Kèm theo **ứng dụng desktop viết bằng Rust (Tauri)** cho **Windows, Lin
 {
   "port": 8080,
   "root": "C:\\Users\\hoang",
-  "password": "mat-khau-tu-dong-tao"
+  "password": "mat-khau-tu-dong-tao",
+  "allowDrives": true
 }
 ```
-
-  Sửa `root` (thư mục gốc được quản lý), `port`, `password` (mật khẩu cho các máy khác đăng nhập qua LAN/Tailscale) rồi khởi động lại ứng dụng. Nếu cổng đã bị chiếm, ứng dụng tự chọn cổng trống kế tiếp.
 
 ### Các bản cài đặt / portable (GitHub Release)
 
@@ -47,7 +62,7 @@ Mỗi lần push lên nhánh `main` (hoặc bấm **Run workflow** trong tab *Ac
    - Build ứng dụng Rust/Tauri (`npx tauri build`; macOS build universal `--target universal-apple-darwin`).
    - Tạo bộ cài + bản portable cho từng hệ điều hành.
 3. Tải lên mục **Artifacts** của lần chạy: `FileBox-windows-x64`, `FileBox-linux-x64`, `FileBox-macos-universal`.
-4. Nếu push tag dạng `v*` (ví dụ `git tag v1.1.0 && git push origin v1.1.0`), workflow tự tạo **GitHub Release** kèm **toàn bộ** tệp cài đặt/portable của cả 3 hệ điều hành.
+4. Nếu push tag dạng `v*` (ví dụ `git tag v1.2.0 && git push origin v1.2.0`), workflow tự tạo **GitHub Release** kèm **toàn bộ** tệp cài đặt/portable của cả 3 hệ điều hành.
 
 ### Build thủ công trên máy (tuỳ chọn)
 
@@ -191,19 +206,23 @@ public/
   app.js                     Logic phía trình duyệt
 test/e2e.mjs                 Bộ kiểm thử tự động cho API (151 bài)
 start.bat                    Chạy máy chủ bằng Node trên Windows
-desktop/                     Ứng dụng desktop Rust / Tauri v2
+desktop/                     Ứng dụng desktop Rust / Tauri v2 — BẢNG ĐIỀU KHIỂN máy chủ
   package.json               Cấu hình Tauri CLI
-  dist/index.html            Trang thông báo khi không khởi động được máy chủ
+  dist/                      Giao diện bảng điều khiển (HTML/CSS/JS tĩnh, gọi lệnh Rust qua IPC)
+    index.html, style.css, app.js
+    vendor/qrcode.js         Thư viện tạo mã QR (qrcode-generator, giấy phép MIT)
   src-tauri/
-    Cargo.toml               Ứng dụng Rust (cửa sổ + khay hệ thống + chạy máy chủ đi kèm)
+    Cargo.toml               Ứng dụng Rust (cửa sổ quản lý + khay hệ thống + chạy/dừng máy chủ đi kèm)
     tauri.conf.json          Cấu hình đóng gói (NSIS, tài nguyên, biểu tượng)
+    tauri.linux.conf.json    Cấu hình riêng cho Linux (deb + AppImage)
+    tauri.macos.conf.json    Cấu hình riêng cho macOS (dmg + app, universal)
     capabilities/default.json
-    icons/                   Biểu tượng ứng dụng (PNG + ICO)
-    src/main.rs              Mã nguồn Rust
+    icons/                   Biểu tượng ứng dụng (PNG + ICO + ICNS)
+    src/main.rs              Mã nguồn Rust: lệnh IPC (get_status, start/stop, save_settings, pick_folder…), tray, quản lý tiến trình máy chủ
 scripts/
-  build-sea.mjs              Đóng gói máy chủ + giao diện thành filebox-server.exe (Node SEA)
+  build-sea.mjs              Đóng gói máy chủ + giao diện web thành filebox-server(.exe) (Node SEA)
   gen-icons.mjs              Sinh bộ biểu tượng ứng dụng
-.github/workflows/build.yml  CI: kiểm thử → build Rust/Tauri → artifact + Release
+.github/workflows/build.yml  CI: kiểm thử → build Rust/Tauri cho Windows, Linux, macOS → artifact + Release
 ```
 
 ## Kiểm thử

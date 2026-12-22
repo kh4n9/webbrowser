@@ -17,7 +17,7 @@ const { Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const { spawnSync } = require('child_process');
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 // Bản đóng gói thành tệp .exe độc lập (Node SEA): giao diện web được nhúng sẵn trong tệp thực thi.

@@ -2,36 +2,146 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <title>FileBox</title>
-  <style>
-    html, body { height: 100%; margin: 0; }
-    body {
-      display: flex; align-items: center; justify-content: center;
-      background: #0d1016; color: #e7ebf3;
-      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-      text-align: center; padding: 24px; box-sizing: border-box;
-    }
-    .box { max-width: 520px; }
-    .logo {
-      width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 18px;
-      background: linear-gradient(135deg, #3b82f6, #4f46e5);
-      display: flex; align-items: center; justify-content: center;
-    }
-    .logo svg { width: 38px; height: 38px; }
-    h1 { font-size: 22px; margin: 0 0 10px; }
-    p { color: #a6b0c4; line-height: 1.55; margin: 6px 0; font-size: 14px; }
-    code { background: #1b2232; padding: 2px 6px; border-radius: 5px; font-size: 13px; }
-    a { color: #6b9dff; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FileBox — Bảng điều khiển</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="box">
-    <div class="logo">
-      <svg viewBox="0 0 24 24" fill="none"><path fill="#fbbf24" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.7c.66 0 1.3.26 1.77.73L12.3 6h6.2A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.7c.66 0 1.3.26 1.77.73L12.3 6h6.2A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/></svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-name">FileBox</span>
+        <span class="brand-sub">Bảng điều khiển máy chủ</span>
+      </div>
     </div>
-    <h1>Không khởi động được máy chủ FileBox</h1>
-    <p>Ứng dụng chưa chạy được máy chủ tệp đi kèm. Hãy thử đóng ứng dụng (chuột phải biểu tượng FileBox ở khay hệ thống → <b>Thoát hẳn</b>) rồi mở lại.</p>
-    <p>Nếu vẫn lỗi, kiểm tra tệp cấu hình <code>config.json</code> trong thư mục cấu hình (mở từ menu khay hệ thống → <b>Mở thư mục cấu hình</b>): cổng có thể đang bị chiếm, hoặc thư mục gốc không tồn tại.</p>
-  </div>
+    <div class="top-right">
+      <span id="pill" class="pill pill-stopped"><span class="dot"></span><span id="pill-text">Đang kiểm tra…</span></span>
+      <span id="version" class="version"></span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Trạng thái máy chủ -->
+    <section class="card hero" id="hero">
+      <div class="hero-info">
+        <div class="hero-state">
+          <span id="hero-dot" class="hero-dot"></span>
+          <h1 id="hero-title">Đang kiểm tra…</h1>
+        </div>
+        <p id="hero-sub" class="hero-sub">Đang đọc trạng thái máy chủ…</p>
+        <p id="port-note" class="note hidden"></p>
+        <div id="error-box" class="alert hidden"></div>
+      </div>
+      <div class="hero-actions">
+        <button id="btn-open" class="btn btn-primary btn-lg" type="button" disabled>
+          <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+          Mở giao diện quản lý tệp
+        </button>
+        <button id="btn-toggle" class="btn btn-lg" type="button">
+          <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></svg>
+          <span id="btn-toggle-text">Dừng máy chủ</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="grid">
+      <!-- Truy cập từ thiết bị khác -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Truy cập từ thiết bị khác</h2>
+          <span class="hint-inline">LAN &amp; Tailscale</span>
+        </div>
+        <div id="access-empty" class="empty-note hidden"></div>
+        <div id="access-body">
+          <div class="qr-layout">
+            <div class="qr-box" id="qr"></div>
+            <div class="qr-side">
+              <p class="qr-lead">Quét mã bằng điện thoại (cùng mạng LAN hoặc đã bật Tailscale) để mở FileBox, sau đó đăng nhập bằng mật khẩu ở mục <b>Cấu hình máy chủ</b>.</p>
+              <div id="address-list" class="address-list"></div>
+              <p class="muted small">Trên điện thoại có thể chọn “Thêm vào màn hình chính” để dùng như một ứng dụng.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cấu hình -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Cấu hình máy chủ</h2>
+          <button id="btn-open-config" class="link-btn" type="button">Mở thư mục cấu hình</button>
+        </div>
+        <form id="settings-form" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="root">Thư mục gốc được quản lý</label>
+            <div class="input-row">
+              <input id="root" type="text" spellcheck="false" placeholder="VD: D:\DuLieu">
+              <button id="btn-pick" class="btn" type="button">Chọn thư mục…</button>
+            </div>
+            <div class="hint">Mọi thao tác xem/sửa/xóa đều nằm trong thư mục này (và các ổ đĩa nếu bật bên dưới).</div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="port">Cổng máy chủ</label>
+              <input id="port" type="number" min="1024" max="65535" step="1" inputmode="numeric">
+              <div class="hint">Nếu cổng bị chiếm, máy chủ tự dùng cổng trống kế tiếp.</div>
+            </div>
+            <div class="field">
+              <label for="password">Mật khẩu đăng nhập</label>
+              <div class="input-row">
+                <div class="pw-wrap">
+                  <input id="password" type="password" spellcheck="false" autocomplete="new-password">
+                  <button id="btn-eye" class="icon-btn" type="button" title="Hiện / ẩn mật khẩu" tabindex="-1">
+                    <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <button id="btn-gen" class="btn" type="button" title="Tạo mật khẩu ngẫu nhiên mới">Tạo mới</button>
+              </div>
+              <div class="hint">Dùng để đăng nhập từ điện thoại / máy khác. Tối thiểu 4 ký tự.</div>
+            </div>
+          </div>
+
+          <label class="check-row" id="drives-row">
+            <input id="allowDrives" type="checkbox">
+            <span class="check-ui"></span>
+            <span class="check-text">
+              <b>Cho phép quản lý tất cả ổ đĩa (C:, D:, …)</b>
+              <span class="hint">Tắt để chỉ được xem/sửa trong thư mục gốc ở trên.</span>
+            </span>
+          </label>
+
+          <div class="form-foot">
+            <span id="form-msg" class="form-msg"></span>
+            <div class="form-btns">
+              <button id="btn-reset" class="btn" type="button" disabled>Hoàn tác</button>
+              <button id="btn-save" class="btn btn-primary" type="submit" disabled>Lưu và áp dụng</button>
+            </div>
+          </div>
+          <div class="config-path muted small">Tệp cấu hình: <code id="config-path">…</code></div>
+        </form>
+      </section>
+    </div>
+
+    <!-- Nhật ký -->
+    <section class="card logs-card">
+      <div class="card-head">
+        <h2>Nhật ký máy chủ</h2>
+        <span class="hint-inline">Thông tin khởi động, địa chỉ truy cập và lỗi (nếu có)</span>
+      </div>
+      <pre id="logs" class="logs">(chưa có nhật ký)</pre>
+    </section>
+
+    <footer class="foot">
+      <span>Đóng cửa sổ (<b>X</b>) sẽ thu ứng dụng xuống <b>khay hệ thống</b> và tiếp tục chạy ngầm — máy chủ vẫn phục vụ bình thường. Chuột phải biểu tượng FileBox ở khay để mở lại hoặc chọn <b>Thoát hẳn</b>.</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="vendor/qrcode.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
