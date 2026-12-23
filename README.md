@@ -2,7 +2,7 @@
 
 Trình quản lý tệp chạy trên máy chủ, mở bằng trình duyệt từ **mạng LAN** hoặc qua **Tailscale** (từ xa).
 Máy chủ viết bằng Node.js thuần, **không cần cài thêm thư viện nào** (`npm install` là không cần thiết).
-Kèm theo **ứng dụng desktop viết bằng Rust (Tauri)** cho **Windows, Linux và macOS**: đóng cửa sổ sẽ **thu xuống khay hệ thống và chạy ngầm**, máy chủ vẫn phục vụ LAN / Tailscale; bản cài đặt và bản portable cho cả ba hệ điều hành được build tự động bằng **GitHub Actions**.
+Kèm theo **ứng dụng desktop viết bằng Rust (Tauri)** cho **Windows và Linux**: đóng cửa sổ sẽ **thu xuống khay hệ thống và chạy ngầm**, máy chủ vẫn phục vụ LAN / Tailscale; bản cài đặt và bản portable cho hai hệ điều hành được build tự động bằng **GitHub Actions**.
 
 ## Ứng dụng desktop (Rust / Tauri) — Bảng điều khiển máy chủ
 
@@ -29,11 +29,10 @@ Hành vi chạy nền:
   - **Mở giao diện quản lý tệp (trình duyệt)** — mở giao diện duyệt tệp (tự đăng nhập trên máy này)
   - **Mở thư mục cấu hình** — mở thư mục chứa `config.json`
   - **Thoát hẳn (dừng máy chủ)** — dừng máy chủ và thoát hẳn ứng dụng
-- Máy chủ được đóng gói kèm (Node SEA: `filebox-server.exe` trên Windows, `filebox-server` trên Linux/macOS) nên **máy người dùng không cần cài Node.js**.
+- Máy chủ được đóng gói kèm (Node SEA: `filebox-server.exe` trên Windows, `filebox-server` trên Linux) nên **máy người dùng không cần cài Node.js**.
 - Tệp cấu hình `config.json` (thường chỉnh ngay trong bảng điều khiển):
   - Windows: `%APPDATA%\com.khanghoang.filebox\config.json`
   - Linux: `~/.config/com.khanghoang.filebox/config.json`
-  - macOS: `~/Library/Application Support/com.khanghoang.filebox/config.json`
 
 ```json
 {
@@ -50,19 +49,18 @@ Hành vi chạy nền:
 |---|---|---|
 | **Windows x64** | `FileBox_<phiên-bản>_x64-setup.exe` (bộ cài NSIS) hoặc `FileBox-portable-windows-x64.zip` | Bản portable: giải nén, chạy `FileBox.exe`, không cần cài đặt |
 | **Linux x64** | `FileBox_<phiên-bản>_amd64.deb`, `FileBox_<phiên-bản>_amd64.AppImage` hoặc `FileBox-portable-linux-x64.tar.gz` | Cần WebKitGTK 4.1 (Ubuntu 22.04+ đã có sẵn gói phụ thuộc trong `.deb`); bản portable: giải nén, chạy `FileBox/FileBox` |
-| **macOS (Universal: Intel + Apple Silicon)** | `FileBox_<phiên-bản>_universal.dmg` hoặc `FileBox-macos-universal.zip` | Ứng dụng chưa ký số — lần đầu mở: chuột phải → *Open* (hoặc `xattr -dr com.apple.quarantine /Applications/FileBox.app`) |
 
 ### Build bằng GitHub Actions
 
 Mỗi lần push lên nhánh `main` (hoặc bấm **Run workflow** trong tab *Actions*), workflow `.github/workflows/build.yml` sẽ:
 
 1. Chạy bộ kiểm thử API (`node test/e2e.mjs`) trên Windows.
-2. Build song song trên 3 hệ điều hành (`windows-latest`, `ubuntu-22.04`, `macos-latest`):
+2. Build song song trên 2 hệ điều hành (`windows-latest`, `ubuntu-22.04`):
    - Đóng gói máy chủ + giao diện web bằng `node scripts/build-sea.mjs` (Node SEA).
-   - Build ứng dụng Rust/Tauri (`npx tauri build`; macOS build universal `--target universal-apple-darwin`).
+   - Build ứng dụng Rust/Tauri (`npx tauri build`).
    - Tạo bộ cài + bản portable cho từng hệ điều hành.
-3. Tải lên mục **Artifacts** của lần chạy: `FileBox-windows-x64`, `FileBox-linux-x64`, `FileBox-macos-universal`.
-4. Nếu push tag dạng `v*` (ví dụ `git tag v1.2.0 && git push origin v1.2.0`), workflow tự tạo **GitHub Release** kèm **toàn bộ** tệp cài đặt/portable của cả 3 hệ điều hành.
+3. Tải lên mục **Artifacts** của lần chạy: `FileBox-windows-x64`, `FileBox-linux-x64`.
+4. Nếu push tag dạng `v*` (ví dụ `git tag v1.2.0 && git push origin v1.2.0`), workflow tự tạo **GitHub Release** kèm **toàn bộ** tệp cài đặt/portable của cả 2 hệ điều hành.
 
 ### Build thủ công trên máy (tuỳ chọn)
 
@@ -215,14 +213,13 @@ desktop/                     Ứng dụng desktop Rust / Tauri v2 — BẢNG ĐI
     Cargo.toml               Ứng dụng Rust (cửa sổ quản lý + khay hệ thống + chạy/dừng máy chủ đi kèm)
     tauri.conf.json          Cấu hình đóng gói (NSIS, tài nguyên, biểu tượng)
     tauri.linux.conf.json    Cấu hình riêng cho Linux (deb + AppImage)
-    tauri.macos.conf.json    Cấu hình riêng cho macOS (dmg + app, universal)
     capabilities/default.json
     icons/                   Biểu tượng ứng dụng (PNG + ICO + ICNS)
     src/main.rs              Mã nguồn Rust: lệnh IPC (get_status, start/stop, save_settings, pick_folder…), tray, quản lý tiến trình máy chủ
 scripts/
   build-sea.mjs              Đóng gói máy chủ + giao diện web thành filebox-server(.exe) (Node SEA)
   gen-icons.mjs              Sinh bộ biểu tượng ứng dụng
-.github/workflows/build.yml  CI: kiểm thử → build Rust/Tauri cho Windows, Linux, macOS → artifact + Release
+.github/workflows/build.yml  CI: kiểm thử → build Rust/Tauri cho Windows, Linux → artifact + Release
 ```
 
 ## Kiểm thử
@@ -239,6 +236,6 @@ Bộ test tự tạo dữ liệu tạm, khởi động máy chủ ở cổng 180
 - Xem trước văn bản hiển thị tối đa 1 MB đầu tiên.
 - Video định dạng/codec trình duyệt không hỗ trợ (một số `.mkv`, `.avi`) sẽ báo không phát được — hãy tải xuống để mở bằng ứng dụng khác.
 - Phiên đăng nhập và giới hạn đăng nhập sai lưu trong bộ nhớ (mất khi khởi động lại máy chủ).
-- Ứng dụng desktop có bản cho **Windows x64, Linux x64 và macOS Universal (Intel + Apple Silicon)**. Khi đóng cửa sổ, ứng dụng nằm ở khay hệ thống (Windows 11 có thể gom biểu tượng mới vào mục mũi tên `^` cạnh đồng hồ — nhấp vào đó để thấy FileBox; trên Linux cần hỗ trợ khay AppIndicator, ví dụ extension *AppIndicator and KStatusNotifierItem Support* cho GNOME).
-- Bản macOS/Linux chưa được ký số: macOS lần đầu mở cần chuột phải → *Open*; Linux `.deb`/`.AppImage` dùng bình thường.
+- Ứng dụng desktop có bản cho **Windows x64 và Linux x64**. Khi đóng cửa sổ, ứng dụng nằm ở khay hệ thống (Windows 11 có thể gom biểu tượng mới vào mục mũi tên `^` cạnh đồng hồ — nhấp vào đó để thấy FileBox; trên Linux cần hỗ trợ khay AppIndicator, ví dụ extension *AppIndicator and KStatusNotifierItem Support* cho GNOME).
+- Bản Linux chưa được ký số: `.deb`/`.AppImage` dùng bình thường.
 - Trong ứng dụng desktop, mật khẩu/cổng/thư mục gốc chỉnh trong `config.json` (mở nhanh từ menu khay hệ thống → *Mở thư mục cấu hình*); sau khi sửa cần chọn *Thoát hẳn* rồi mở lại ứng dụng.

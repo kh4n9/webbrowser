@@ -10,7 +10,6 @@ permissions:
   contents: write
 
 # Khi push cùng lúc nhánh main và tag (cùng commit), chỉ giữ run của tag để tránh 2 run
-# tranh nhau runner macOS (runner arm64 có hạn, job xếp hàng lâu dễ bị huỷ)
 concurrency:
   group: filebox-${{ github.sha }}
   cancel-in-progress: true
@@ -56,9 +55,6 @@ jobs:
           - os: ubuntu-22.04
             name: Linux x64
             artifact: FileBox-linux-x64
-          - os: macos-latest
-            name: macOS Universal (Intel + Apple Silicon)
-            artifact: FileBox-macos-universal
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -83,8 +79,6 @@ jobs:
           sudo apt-get install -y libfuse2 >/dev/null 2>&1 || true
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -126,20 +120,6 @@ jobs:
             exit $code
           fi
 
-      - name: "Build ứng dụng — macOS (universal: Apple Silicon + Intel)"
-        if: runner.os == 'macOS'
-        working-directory: desktop
-        shell: bash
-        run: |
-          set +e
-          out=$(npx tauri build --target universal-apple-darwin 2>&1)
-          code=$?
-          if [ $code -ne 0 ]; then
-            echo "$out" | tr -d '\r' | grep -E "error(\[E[0-9]+\])?:|Error:|failed to|cannot find|not found|panicked|caused by" | head -12 | while IFS= read -r line; do echo "::error title=Tauri mac build::$line"; done
-            echo "$out" | tail -40
-            exit $code
-          fi
-
       - name: Lưu log build Tauri (khi lỗi)
         if: failure() && runner.os == 'Windows'
         uses: actions/upload-artifact@v4
@@ -172,14 +152,6 @@ jobs:
           chmod +x dist-portable/FileBox/binaries/filebox-server
           tar -C dist-portable -czf dist-portable/FileBox-portable-linux-x64.tar.gz FileBox
 
-      - name: Đóng gói — macOS
-        if: runner.os == 'macOS'
-        run: |
-          set -e
-          APP=$(ls -d desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app | head -1)
-          mkdir -p dist-mac
-          ditto -c -k --keepParent "$APP" dist-mac/FileBox-macos-universal.zip
-
       - name: Tải lên artifact — Windows
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
@@ -201,16 +173,6 @@ jobs:
             dist-portable/*.tar.gz
           if-no-files-found: error
 
-      - name: Tải lên artifact — macOS
-        if: runner.os == 'macOS'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact }}
-          path: |
-            desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
-            dist-mac/*.zip
-          if-no-files-found: error
-
       - name: Tạo/cập nhật GitHub Release (Windows) — khi push tag v*
         if: startsWith(github.ref, 'refs/tags/v') && runner.os == 'Windows'
         uses: softprops/action-gh-release@v2
@@ -228,11 +190,3 @@ jobs:
             desktop/src-tauri/target/release/bundle/deb/*.deb
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             dist-portable/*.tar.gz
-
-      - name: Tạo/cập nhật GitHub Release (macOS) — khi push tag v*
-        if: startsWith(github.ref, 'refs/tags/v') && runner.os == 'macOS'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
-            dist-mac/*.zip
